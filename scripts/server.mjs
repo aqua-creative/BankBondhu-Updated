@@ -1,0 +1,6 @@
+import {createServer} from 'node:http';
+import {readFile,stat} from 'node:fs/promises';
+import {resolve,extname,sep} from 'node:path';
+const preview=process.argv.includes('--preview');const root=resolve(preview?'dist':'.');const port=Number(process.env.PORT || (preview?4173:5173));
+const types={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.json':'application/json; charset=utf-8','.svg':'image/svg+xml','.png':'image/png'};
+createServer(async(req,res)=>{try{const pathname=decodeURIComponent(new URL(req.url,'http://localhost').pathname);let file=resolve(root,'.'+pathname);if(file!==root&&!file.startsWith(root+sep)){res.writeHead(403);return res.end('Forbidden');}if(!pathname.startsWith('/src/')&&pathname!=='/index.html'){if(extname(pathname)){res.writeHead(404);return res.end('Not found');}file=resolve(root,'index.html');}else if(!(await stat(file)).isFile()){throw Error('not a file');}res.writeHead(200,{'Content-Type':types[extname(file)]||'application/octet-stream','X-Content-Type-Options':'nosniff'});res.end(await readFile(file));}catch{res.writeHead(404);res.end('Not found');}}).listen(port,'127.0.0.1',()=>console.log(`BankBondhu: http://localhost:${port}`));
